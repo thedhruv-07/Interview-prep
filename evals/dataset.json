@@ -1,0 +1,77 @@
+{
+  "_note": "Hand-written starting set. 'tier' is the quality level I wrote the answer at (weak/ok/strong); the expected score bands live in evals/metrics.ts. Adjust answers and bands to your own judgement, and add real (anonymised) practice answers over time.",
+  "scoring": [
+    {
+      "id": "debug-weak", "questionId": "debug", "tier": "weak",
+      "question": "Tell me about a time you debugged a difficult production issue. What was your process and what was the outcome?",
+      "answer": "Once there was a bug in our app and it was not working. I looked at the code and tried to fix it. After some time I found the problem and fixed it. It was a good learning experience for me."
+    },
+    {
+      "id": "debug-ok", "questionId": "debug", "tier": "ok",
+      "question": "Tell me about a time you debugged a difficult production issue. What was your process and what was the outcome?",
+      "answer": "In my internship our booking page sometimes failed after payment. I checked the server logs and found that the payment callback was arriving twice. I added a check so the second callback is ignored. After that the problem stopped happening and the team was happy."
+    },
+    {
+      "id": "debug-strong", "questionId": "debug", "tier": "strong",
+      "question": "Tell me about a time you debugged a difficult production issue. What was your process and what was the outcome?",
+      "answer": "Situation: in our booking system, about 3% of Razorpay payments created duplicate bookings. Task: find the cause and stop it before the weekend rush. Action: I added request IDs to the logs and saw that Razorpay re-sent the webhook whenever our handler took longer than 5 seconds. I made the handler idempotent by storing the payment ID under a unique constraint, returned 200 immediately, and moved the slow PDF generation to a background job. Result: duplicates dropped from about 3% to zero over the next 400 payments and webhook latency fell from 6 seconds to under 300 ms. I also added an alert on duplicate-key errors so a regression would page us."
+    },
+    {
+      "id": "rbac-weak", "questionId": "rbac", "tier": "weak",
+      "question": "How would you design role-based access control for a web app with Admin, Manager and Inspector roles?",
+      "answer": "I would make different pages for each role and hide the buttons that the user should not use. Admin can do everything and the others can do less. I would use login for this."
+    },
+    {
+      "id": "rbac-ok", "questionId": "rbac", "tier": "ok",
+      "question": "How would you design role-based access control for a web app with Admin, Manager and Inspector roles?",
+      "answer": "I would store a role on each user and check it in middleware on the backend before each route runs, for example only admins can create users. On the frontend I would hide menu items based on the role. I would use JWT tokens that contain the role."
+    },
+    {
+      "id": "rbac-strong", "questionId": "rbac", "tier": "strong",
+      "question": "How would you design role-based access control for a web app with Admin, Manager and Inspector roles?",
+      "answer": "I'd enforce authorization on the server, never only in the UI. The model is users to roles, plus a permission map per role such as report:create, report:approve and user:manage. Middleware checks the permission on every route, and a separate ownership check handles row-level rules, for example an inspector can only read reports assigned to them. The role comes from a signed JWT, but I re-read it from the database for sensitive actions so a revoked role takes effect immediately. The trade-off is that role-in-token is fast but stale until expiry, so I keep tokens at 15 minutes. I'd log every denied request and test each role against each route with an automated matrix, which is how I caught a missing check on an export endpoint in my own project."
+    },
+    {
+      "id": "rag-weak", "questionId": "rag", "tier": "weak",
+      "question": "How would you evaluate the quality of a retrieval-augmented generation (RAG) pipeline?",
+      "answer": "I would test it and see if the answers look good. If the answers are correct then the pipeline is fine. I would also ask other people to try it and give feedback."
+    },
+    {
+      "id": "rag-ok", "questionId": "rag", "tier": "ok",
+      "question": "How would you evaluate the quality of a retrieval-augmented generation (RAG) pipeline?",
+      "answer": "I would make a set of test questions with known answers and check whether the system answers them correctly. I would also look at whether the retrieved documents are relevant to the question. If they are not, I would try changing the chunk size."
+    },
+    {
+      "id": "rag-strong", "questionId": "rag", "tier": "strong",
+      "question": "How would you evaluate the quality of a retrieval-augmented generation (RAG) pipeline?",
+      "answer": "I'd evaluate retrieval and generation separately. For retrieval I'd build a labeled set of around 50 questions, each with the passage that answers it, and measure hit@5 and MRR; I compared keyword search against embeddings this way and could show exactly which paraphrased questions keyword search missed. For generation I'd check faithfulness (is every claim supported by the retrieved context), correctness against a reference answer, and whether it refuses when the context lacks the answer, using an LLM judge calibrated on a few dozen human-labeled examples. Then I'd track latency and cost per query and run the whole set in CI on every prompt or chunking change, comparing versions on the same data so a change is a measured improvement rather than a guess."
+    },
+    {
+      "id": "notify-weak", "questionId": "notify", "tier": "weak",
+      "question": "Design a system that sends certification renewal reminders to thousands of clients by WhatsApp and email.",
+      "answer": "I would write a program that runs every day and sends messages to all clients. It would use WhatsApp and email. If it fails I would run it again."
+    },
+    {
+      "id": "notify-ok", "questionId": "notify", "tier": "ok",
+      "question": "Design a system that sends certification renewal reminders to thousands of clients by WhatsApp and email.",
+      "answer": "I would have a database with each client's expiry date and a daily scheduled job that finds certificates expiring in 30, 15 and 7 days. The job sends a WhatsApp message or an email through an API. I would store what was sent so clients do not get the same message twice."
+    },
+    {
+      "id": "notify-strong", "questionId": "notify", "tier": "strong",
+      "question": "Design a system that sends certification renewal reminders to thousands of clients by WhatsApp and email.",
+      "answer": "A daily cron selects certificates expiring in exactly 30, 15 and 7 days and writes one row per (certificate, reminder_type) into a notifications table with a unique constraint, which makes the job idempotent if it accidentally runs twice. A worker pulls pending rows from a queue and sends through the WhatsApp Cloud API using template messages, falling back to email if WhatsApp fails or the client has not opted in. Retries use exponential backoff with a maximum of 5 attempts; permanent failures move to a dead-letter state and raise an alert. I'd batch sends to stay under the API's per-second cap and track sent, delivered and failed counts per day. At a few thousand clients one worker is enough; I would only add partitioning if volume grew about 100x."
+    }
+  ],
+  "generation": [
+    {
+      "id": "backend-vs-senior-go",
+      "resume": "Backend developer, 2 years of experience. Built REST APIs in Node.js and Express with MongoDB. Deployed services on Vercel. Wrote Jest unit tests for the authentication module. Built a booking system with Razorpay payments and webhooks. Familiar with Docker basics. No production experience with message queues or Kubernetes.",
+      "jobDescription": "Senior Backend Engineer. Requirements: 5+ years building distributed systems in Go; experience with Kafka or similar event streaming; Kubernetes in production; designing for high availability and observability (Prometheus, Grafana); strong SQL and PostgreSQL performance tuning; mentoring junior engineers."
+    },
+    {
+      "id": "student-vs-ml-engineer",
+      "resume": "Final-year computer science student. Built a RAG chatbot over company PDFs using Python, LangChain and Pinecone. Fine-tuned a small BERT classifier for support-ticket routing that reached 82% accuracy. Served models with FastAPI. Internship: data cleaning pipelines in pandas. Limited experience with model monitoring.",
+      "jobDescription": "Machine Learning Engineer. Responsibilities: build and evaluate retrieval-augmented generation systems; own evaluation frameworks and offline metrics; deploy models behind low-latency APIs; monitor drift and quality in production; collaborate with product on prompts and guardrails. Nice to have: vector databases, A/B testing, cost optimization."
+    }
+  ]
+}

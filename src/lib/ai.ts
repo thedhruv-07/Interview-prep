@@ -1,11 +1,16 @@
 import { ApiError, GoogleGenAI, Type } from "@google/genai";
+import { getPrompts } from "./prompts";
+import { parseAnswerScore, parseQuestions, type AnswerScore, type GeneratedQuestion } from "./schemas";
+
+// Types live in schemas.ts (next to the validators); re-exported so existing imports keep working.
+export type { AnswerScore, GeneratedQuestion };
 
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 
 // Free-tier-eligible Flash model. Google renames/retires Flash versions
 // periodically — if this starts 404ing, check the model picker at
 // aistudio.google.com and swap the string.
-const MODEL = "gemini-2.5-flash";
+export const MODEL = "gemini-2.5-flash";
 
 const RETRYABLE_STATUSES = new Set([429, 500, 502, 503, 504]);
 
@@ -30,12 +35,6 @@ async function generateWithRetry(
   }
 }
 
-export interface GeneratedQuestion {
-  question: string;
-  category: "technical" | "behavioral" | "system_design";
-  relevance_reason: string;
-}
-
 /**
  * Generates questions anchored to the SPECIFIC gap/overlap between this resume
  * and this JD — not a generic "top 10 interview questions" list. The
@@ -49,21 +48,7 @@ export async function generateQuestions(
 ): Promise<GeneratedQuestion[]> {
   const text = await generateWithRetry({
     model: MODEL,
-    contents: `You are an experienced technical interviewer. Given this candidate's resume and this job description, generate exactly 10 interview questions that specifically probe the GAPS and OVERLAPS between them — not generic questions that could apply to any candidate.
-
-RESUME:
-${resumeText}
-
-JOB DESCRIPTION:
-${jobDescription}
-
-For each question, identify:
-1. category: "technical", "behavioral", or "system_design"
-2. question: the actual question to ask
-3. relevance_reason: one sentence tying it to a SPECIFIC line in the resume or a SPECIFIC requirement in the JD (e.g. "JD requires distributed systems experience; resume only shows single-service projects" or "resume claims RAG experience; probe implementation depth")
-
-Return ONLY a JSON array, no preamble, no markdown fences:
-[{"category": "...", "question": "...", "relevance_reason": "..."}]`,
+    contents: getPrompts().questions(resumeText, jobDescription),
     // thinkingBudget: 0 disables Gemini's default "thinking" pass — without
     // it, the model burns part of maxOutputTokens on internal reasoning
     // before writing the JSON, which was truncating the output mid-string.
@@ -93,13 +78,7 @@ Return ONLY a JSON array, no preamble, no markdown fences:
     },
   });
 
-  return JSON.parse(text.trim());
-}
-
-export interface AnswerScore {
-  score: number;
-  feedback: string;
-  weak_areas: string[];
+  return parseQuestions(text);
 }
 
 /**
@@ -113,23 +92,7 @@ export async function scoreAnswer(
 ): Promise<AnswerScore> {
   const text = await generateWithRetry({
     model: MODEL,
-    contents: `You are a strict but fair interview coach. Score this answer.
-
-QUESTION: ${question}
-
-CANDIDATE'S ANSWER: ${userAnswer}
-
-Score 0-100 based on:
-- Specificity: concrete examples, numbers, and details vs. vague general claims
-- Relevance: does it actually answer what was asked
-- Structure: clear beginning/middle/end, not rambling
-
-Give 2-3 concrete, actionable improvements in the "feedback" field — not generic advice like "be more confident." Point to the exact part of the answer that's weak and what specifically to add or cut.
-
-For "weak_areas": short topic labels only (e.g. "Vague on specifics", "No structure", "Missing metrics") — under 5 words each, plain text, no markdown formatting (no **bold**, no headers). The detailed explanation belongs in "feedback", not here — weak_areas are tags for a UI badge, not a second feedback paragraph.
-
-Return ONLY JSON, no preamble, no markdown fences:
-{"score": <0-100>, "feedback": "...", "weak_areas": ["...", "..."]}`,
+    contents: getPrompts().score(question, userAnswer),
     config: {
       responseMimeType: "application/json",
       // weak_areas drifted into an array of {part, improvement} objects
@@ -157,7 +120,7 @@ Return ONLY JSON, no preamble, no markdown fences:
     },
   });
 
-  return JSON.parse(text.trim());
+  return parseAnswerScore(text);
 }
 
 export interface ChatMessage {
@@ -184,18 +147,7 @@ export async function discussFeedback(
 
   const text = await generateWithRetry({
     model: MODEL,
-    contents: `You are the same interview coach who just scored this practice answer. Continue the conversation naturally, staying focused on this specific question and answer — help the candidate understand what was weak and how to actually improve it. Keep replies concise (2-4 sentences) and concrete.
-
-QUESTION: ${question}
-
-CANDIDATE'S ORIGINAL ANSWER: ${userAnswer}
-
-YOUR INITIAL FEEDBACK: ${feedback}
-
-CONVERSATION SO FAR:
-${history}
-
-Respond as the Coach, addressing the candidate's latest message directly. Return ONLY your reply text — no preamble, no "Coach:" prefix, no markdown fences.`,
+    contents: getPrompts().discuss(question, userAnswer, feedback, history),
     config: {
       maxOutputTokens: 500,
       thinkingConfig: { thinkingBudget: 0 },

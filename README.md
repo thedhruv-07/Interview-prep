@@ -50,6 +50,35 @@ npm run dev
   selects (`applications → questions → attempts`), avoiding N+1 round trips
   for the weak-area trend view.
 
+## Testing and evals
+
+Two layers, because they answer different questions:
+
+- `npm test` — offline unit tests (no network, no keys): output validation
+  (`src/lib/schemas.ts`), prompt versioning, Gemini retry/backoff, the
+  score and chat API routes (auth, validation, 502 mapping), and the eval
+  metrics themselves. Runs in CI with lint and typecheck.
+- `npm run eval` — live regression eval. Sends 12 hand-written answers
+  (weak / ok / strong for 4 questions) and 2 resume+JD pairs through the
+  real `scoreAnswer` / `generateQuestions` and reports band accuracy,
+  strong > ok > weak ordering, run-to-run consistency (std-dev over
+  `--runs N`), schema validity, actionable-feedback rate, latency, and
+  question-generation checks. Needs `GEMINI_API_KEY` in `.env.local`; it
+  paces calls (`EVAL_DELAY_MS`, default 6500) to respect free-tier limits.
+
+Prompts are versioned in `src/lib/prompts.ts`. `v1` is the shipped prompt;
+`v2` is a rubric-anchored candidate. Compare them on the same data:
+
+```bash
+npm run eval
+PROMPT_VERSION=v2 npm run eval
+npm run eval:compare
+```
+
+The tier labels and score bands (`evals/metrics.ts`) are my own judgement,
+not ground truth. Tune them and add real, anonymised answers over time.
+`v2` is unmeasured until you run it. Results are written to `evals/results/`.
+
 ## Verification status (what's actually been tested here)
 
 - `npm run build` — clean production build, zero errors, all 7 routes
@@ -57,8 +86,8 @@ npm run dev
 - `npm run start` — server boots and correctly *rejects* a dummy Clerk key at
   runtime with Clerk's own validation error, which confirms the Clerk
   integration is wired correctly — but the full signed-in flow (auth →
-  Supabase write → Claude call) has **not** been exercised end-to-end, since
-  that needs real Clerk/Supabase/Anthropic credentials this environment
+  Supabase write → Gemini call) has **not** been exercised end-to-end, since
+  that needs real Clerk/Supabase/Gemini credentials this environment
   doesn't have.
 - **Before treating this as demo-ready**: run it locally with real keys,
   sign up, paste a real resume + JD, and confirm question generation,
