@@ -1,13 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@clerk/nextjs/server";
-import { createServerSupabaseClient } from "@/lib/supabase";
+import { dbError, requireUser, unauthorized } from "@/lib/api";
 import { scoreAnswer } from "@/lib/ai";
 
 export async function POST(req: NextRequest) {
-  const { userId, getToken } = await auth();
-  if (!userId) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const user = await requireUser();
+  if (!user) return unauthorized();
 
   const { questionId, questionText, userAnswer } = await req.json();
 
@@ -28,10 +25,9 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const token = await getToken({ template: "supabase" });
-  const supabase = createServerSupabaseClient(token);
+  const supabase = await user.supabase();
 
-  const { data: attempt, error } = await supabase
+  const insert = await supabase
     .from("attempts")
     .insert({
       question_id: questionId,
@@ -43,9 +39,7 @@ export async function POST(req: NextRequest) {
     .select("*")
     .single();
 
-  if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
-  }
+  if (insert.error) return dbError(insert);
 
-  return NextResponse.json({ attempt, ...result });
+  return NextResponse.json({ attempt: insert.data, ...result });
 }

@@ -48,9 +48,13 @@ const getIcon = (
 
 const getNextTheme = (
   effective: ThemeSelection,
+  resolved: Resolved,
   modes: ThemeSelection[],
 ): ThemeSelection => {
-  const i = modes.indexOf(effective);
+  // With modes like ['light', 'dark'], the initial 'system' isn't in the
+  // list: cycle from what's actually showing, or the first click on a
+  // light-OS machine would "switch" to light and do nothing.
+  const i = modes.indexOf(modes.includes(effective) ? effective : resolved);
   if (i === -1) return modes[0];
   return modes[(i + 1) % modes.length];
 };
@@ -101,7 +105,7 @@ function ThemeTogglerButton({
           className={cn(buttonVariants({ variant, size, className }))}
           onClick={(e) => {
             onClick?.(e);
-            toggleTheme(getNextTheme(effective, modes));
+            toggleTheme(getNextTheme(effective, resolved, modes));
           }}
           {...props}
         >

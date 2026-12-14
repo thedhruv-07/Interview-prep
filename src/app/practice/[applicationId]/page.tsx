@@ -6,23 +6,13 @@ import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
 import { AnimatedCounter } from "@/components/animated-counter";
 import { FeedbackChat } from "@/components/feedback-chat";
+import { PageStatus } from "@/components/page-status";
 import { formatWeakArea } from "@/lib/format-weak-area";
 import { Button } from "@/components/ui/button";
 import { fetchJson } from "@/lib/fetch-json";
-
-interface Question {
-  id: string;
-  question_text: string;
-  category: string;
-  relevance_reason: string;
-  order_rank: number;
-}
-
-interface ScoreResult {
-  score: number;
-  feedback: string;
-  weak_areas: string[];
-}
+import { cn, fieldClassName } from "@/lib/utils";
+import type { AnswerScore } from "@/lib/schemas";
+import type { Application, Question } from "@/lib/sessions";
 
 export default function PracticePage() {
   const { applicationId } = useParams<{ applicationId: string }>();
@@ -36,22 +26,19 @@ export default function PracticePage() {
   // the chat request sends, and an emptied box would fail its own
   // validation on the server with a confusing 400).
   const [submittedAnswer, setSubmittedAnswer] = useState("");
-  const [result, setResult] = useState<ScoreResult | null>(null);
+  const [result, setResult] = useState<AnswerScore | null>(null);
   const [scoring, setScoring] = useState(false);
   const [scoreError, setScoreError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
-  // NOTE: fetching the question list client-side via a GET route is the
-  // straightforward next addition — for this scope, questions are passed
-  // through from the setup response and cached in sessionStorage so the
-  // practice page works on refresh without a second round trip.
+  // Loaded from the API (not handed over from setup) so a practice link
+  // works on refresh, in another tab, or on another device.
   useEffect(() => {
-    const cached = sessionStorage.getItem(`questions:${applicationId}`);
-    if (cached) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- sessionStorage only exists client-side, so reading it on mount requires an effect, not a lazy useState initializer
-      setQuestions(JSON.parse(cached));
-    }
-    setLoading(false);
+    fetchJson<{ application: Application }>(`/api/applications/${applicationId}`)
+      .then((data) => setQuestions([...data.application.questions].sort((a, b) => a.order_rank - b.order_rank)))
+      .catch((err) => setLoadError(err.message))
+      .finally(() => setLoading(false));
   }, [applicationId]);
 
   async function handleSubmitAnswer() {
@@ -63,7 +50,7 @@ export default function PracticePage() {
 
     const question = questions[activeIndex];
     try {
-      const data = await fetchJson<ScoreResult>("/api/attempts/score", {
+      const data = await fetchJson<AnswerScore>("/api/attempts/score", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -88,14 +75,15 @@ export default function PracticePage() {
     setScoreError(null);
   }
 
-  if (loading) return <div className="p-10 text-center text-muted-foreground">Loading...</div>;
+  if (loading) return <PageStatus>Loading...</PageStatus>;
+  if (loadError) return <PageStatus error>{loadError}</PageStatus>;
 
   if (questions.length === 0) {
     return (
-      <div className="p-10 text-center text-muted-foreground">
+      <PageStatus>
         No questions found for this session. Start a new one from{" "}
         <Link href="/setup" className="text-foreground underline">Setup</Link>.
-      </div>
+      </PageStatus>
     );
   }
 
@@ -129,7 +117,7 @@ export default function PracticePage() {
           </AnimatePresence>
 
           <textarea
-            className="mt-4 w-full rounded-xl border border-border bg-card px-3 py-2 text-sm text-foreground"
+            className={cn(fieldClassName, "mt-4")}
             rows={6}
             value={answer}
             onChange={(e) => setAnswer(e.target.value)}

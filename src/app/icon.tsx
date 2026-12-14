@@ -1,12 +1,9 @@
 import { ImageResponse } from "next/og";
+import { BRAND_GRADIENT } from "@/lib/utils";
 
 export const size = { width: 32, height: 32 };
 export const contentType = "image/png";
 
-// Same caramel-to-coffee gradient as .bg-gradient-brand in globals.css —
-// kept as literal hex here rather than importing the CSS class, since this
-// runs as its own isolated route handler (ImageResponse), not a normal page
-// that can pull in Tailwind classes.
 export default function Icon() {
   return new ImageResponse(
     (
@@ -17,7 +14,7 @@ export default function Icon() {
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          background: "linear-gradient(135deg, #8a6a4f, #6b4c3a, #5c4433)",
+          background: BRAND_GRADIENT,
           borderRadius: "7px",
           color: "white",
           fontSize: 20,

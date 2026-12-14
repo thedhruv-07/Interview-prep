@@ -1,51 +1,43 @@
 import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@clerk/nextjs/server";
-import { createServerSupabaseClient } from "@/lib/supabase";
+import { dbError, requireUser, unauthorized } from "@/lib/api";
 import { generateQuestions } from "@/lib/ai";
 
 export async function GET() {
-  const { userId, getToken } = await auth();
-  if (!userId) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const user = await requireUser();
+  if (!user) return unauthorized();
+  const supabase = await user.supabase();
 
-  const token = await getToken({ template: "supabase" });
-  const supabase = createServerSupabaseClient(token);
-
-  const { data: userRow } = await supabase
+  const userResult = await supabase
     .from("users")
     .select("id")
-    .eq("clerk_id", userId)
-    .single();
+    .eq("clerk_id", user.userId)
+    .maybeSingle();
 
-  if (!userRow) {
+  if (userResult.error) return dbError(userResult);
+  if (!userResult.data) {
     return NextResponse.json({ applications: [] });
   }
 
   // Pull applications with their questions + attempts nested, so the
   // dashboard can compute per-application average score and weak-area
   // trends without N+1 round trips.
-  const { data: applications, error } = await supabase
+  const result = await supabase
     .from("applications")
     .select(
       `id, company_name, role_title, created_at,
-       questions ( id, category, attempts ( score, weak_areas ) )`
+       questions ( id, category, attempts ( score, weak_areas, attempted_at ) )`
     )
-    .eq("user_id", userRow.id)
+    .eq("user_id", userResult.data.id)
     .order("created_at", { ascending: false });
 
-  if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
-  }
+  if (result.error) return dbError(result);
 
-  return NextResponse.json({ applications });
+  return NextResponse.json({ applications: result.data });
 }
 
 export async function POST(req: NextRequest) {
-  const { userId, getToken } = await auth();
-  if (!userId) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const user = await requireUser();
+  if (!user) return unauthorized();
 
   const { resumeText, jobDescription, companyName, roleTitle } = await req.json();
 
@@ -68,24 +60,21 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const token = await getToken({ template: "supabase" });
-  const supabase = createServerSupabaseClient(token);
+  const supabase = await user.supabase();
 
   // Ensure a users row exists for this Clerk user (first-time login upsert)
-  const { data: userRow, error: userErr } = await supabase
+  const userResult = await supabase
     .from("users")
-    .upsert({ clerk_id: userId }, { onConflict: "clerk_id" })
+    .upsert({ clerk_id: user.userId }, { onConflict: "clerk_id" })
     .select("id")
     .single();
 
-  if (userErr || !userRow) {
-    return NextResponse.json({ error: userErr?.message ?? "User upsert failed" }, { status: 500 });
-  }
+  if (userResult.error || !userResult.data) return dbError(userResult);
 
-  const { data: application, error: appErr } = await supabase
+  const appResult = await supabase
     .from("applications")
     .insert({
-      user_id: userRow.id,
+      user_id: userResult.data.id,
       company_name: companyName ?? null,
       role_title: roleTitle ?? null,
       job_description: jobDescription,
@@ -94,26 +83,20 @@ export async function POST(req: NextRequest) {
     .select("id")
     .single();
 
-  if (appErr || !application) {
-    return NextResponse.json({ error: appErr?.message ?? "Application insert failed" }, { status: 500 });
-  }
+  if (appResult.error || !appResult.data) return dbError(appResult);
+  const applicationId = appResult.data.id;
 
   const rows = generated.map((q, i) => ({
-    application_id: application.id,
+    application_id: applicationId,
     question_text: q.question,
     category: q.category,
     relevance_reason: q.relevance_reason,
     order_rank: i,
   }));
 
-  const { data: questions, error: qErr } = await supabase
-    .from("questions")
-    .insert(rows)
-    .select("*");
+  const qResult = await supabase.from("questions").insert(rows).select("*");
 
-  if (qErr) {
-    return NextResponse.json({ error: qErr.message }, { status: 500 });
-  }
+  if (qResult.error) return dbError(qResult);
 
-  return NextResponse.json({ applicationId: application.id, questions });
+  return NextResponse.json({ applicationId, questions: qResult.data });
 }

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@clerk/nextjs/server";
+import { requireUser, unauthorized } from "@/lib/api";
 // Static import on purpose: PDF.js loads its worker via a dynamic path the
 // file tracer can't see, so without this pdf.worker.mjs is left out of the
 // serverless bundle and every PDF upload 500s in production ("Setting up
@@ -12,10 +12,7 @@ import { PDFParse } from "pdf-parse";
 // resume text. Extraction happens server-side so the client never has to
 // ship a PDF-parsing library to the browser.
 export async function POST(req: NextRequest) {
-  const { userId } = await auth();
-  if (!userId) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  if (!(await requireUser())) return unauthorized();
 
   const formData = await req.formData();
   const file = formData.get("resume");

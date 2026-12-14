@@ -5,51 +5,27 @@ import { useParams } from "next/navigation";
 import Link from "next/link";
 import { ScrollReveal } from "@/components/scroll-reveal";
 import { ScoreMeter } from "@/components/score-meter";
-import { formatWeakArea } from "@/lib/format-weak-area";
+import { PageStatus } from "@/components/page-status";
+import { WeakAreaBadges } from "@/components/weak-area-badge";
 import { fetchJson } from "@/lib/fetch-json";
-
-interface Attempt {
-  id: string;
-  user_answer: string;
-  ai_feedback: string | null;
-  score: number | null;
-  weak_areas: string[];
-  attempted_at: string;
-}
-
-interface QuestionDetail {
-  id: string;
-  question_text: string;
-  category: string;
-  relevance_reason: string;
-  order_rank: number;
-  attempts: Attempt[];
-}
-
-interface ApplicationDetail {
-  id: string;
-  company_name: string | null;
-  role_title: string | null;
-  created_at: string;
-  questions: QuestionDetail[];
-}
+import { latestAttempt, sessionTitle, type Application } from "@/lib/sessions";
 
 export default function SessionDetailPage() {
   const { applicationId } = useParams<{ applicationId: string }>();
 
-  const [application, setApplication] = useState<ApplicationDetail | null>(null);
+  const [application, setApplication] = useState<Application | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    fetchJson<{ application: ApplicationDetail }>(`/api/applications/${applicationId}`)
+    fetchJson<{ application: Application }>(`/api/applications/${applicationId}`)
       .then((data) => setApplication(data.application))
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
   }, [applicationId]);
 
-  if (loading) return <div className="p-10 text-center text-muted-foreground">Loading...</div>;
-  if (error) return <div className="p-10 text-center text-destructive">{error}</div>;
+  if (loading) return <PageStatus>Loading...</PageStatus>;
+  if (error) return <PageStatus error>{error}</PageStatus>;
   if (!application) return null;
 
   const questions = [...application.questions].sort((a, b) => a.order_rank - b.order_rank);
@@ -60,21 +36,14 @@ export default function SessionDetailPage() {
         ← Back to dashboard
       </Link>
 
-      <h1 className="mt-3 text-2xl font-semibold tracking-tight text-foreground">
-        {application.role_title ?? "Untitled role"}
-        {application.company_name ? ` — ${application.company_name}` : ""}
-      </h1>
+      <h1 className="mt-3 text-2xl font-semibold tracking-tight text-foreground">{sessionTitle(application)}</h1>
       <p className="mt-1 text-sm text-muted-foreground">
         {new Date(application.created_at).toLocaleDateString()} · {questions.length} questions
       </p>
 
       <div className="mt-8 space-y-6">
         {questions.map((q, i) => {
-          // Re-submitting adds a new row and nested rows come back unordered: show the latest.
-          const attempt = q.attempts.reduce<Attempt | undefined>(
-            (latest, a) => (!latest || a.attempted_at > latest.attempted_at ? a : latest),
-            undefined
-          );
+          const attempt = latestAttempt(q.attempts);
           return (
             <ScrollReveal key={q.id} delay={i * 0.03}>
               <div className="rounded-2xl border border-border bg-card p-5">
@@ -102,19 +71,9 @@ export default function SessionDetailPage() {
                       <p className="mt-3 text-sm text-foreground">{attempt.ai_feedback}</p>
                     )}
 
-                    {attempt.weak_areas.length > 0 && (
-                      <div className="mt-3 flex flex-wrap gap-2">
-                        {attempt.weak_areas.map((w, j) => (
-                          <span
-                            key={j}
-                            title={formatWeakArea(w)}
-                            className="max-w-50 truncate rounded-full bg-primary/10 px-2.5 py-0.5 text-xs text-foreground"
-                          >
-                            {formatWeakArea(w)}
-                          </span>
-                        ))}
-                      </div>
-                    )}
+                    <div className="mt-1">
+                      <WeakAreaBadges areas={attempt.weak_areas ?? []} />
+                    </div>
                   </div>
                 ) : (
                   <p className="mt-4 border-t border-border pt-4 text-sm text-muted-foreground">

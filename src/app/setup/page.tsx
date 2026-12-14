@@ -4,11 +4,10 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { buttonVariants } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { cn, fieldClassName as baseField } from "@/lib/utils";
 import { fetchJson } from "@/lib/fetch-json";
 
-const fieldClassName =
-  "mt-1 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground transition-colors focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20";
+const fieldClassName = cn(baseField, "mt-1");
 
 export default function SetupPage() {
   const router = useRouter();
@@ -53,7 +52,7 @@ export default function SetupPage() {
 
     setLoading(true);
     try {
-      const data = await fetchJson<{ applicationId: string; questions: unknown[] }>(
+      const data = await fetchJson<{ applicationId: string }>(
         "/api/applications",
         {
           method: "POST",
@@ -61,7 +60,6 @@ export default function SetupPage() {
           body: JSON.stringify({ resumeText, jobDescription, companyName, roleTitle }),
         }
       );
-      sessionStorage.setItem(`questions:${data.applicationId}`, JSON.stringify(data.questions));
       router.push(`/practice/${data.applicationId}`);
     } catch (err) {
       setError((err as Error).message);

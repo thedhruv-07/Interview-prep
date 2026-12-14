@@ -4,11 +4,8 @@ import { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Button } from "@/components/ui/button";
 import { fetchJson } from "@/lib/fetch-json";
-
-interface ChatMessage {
-  role: "user" | "assistant";
-  content: string;
-}
+import { cn, fieldClassName } from "@/lib/utils";
+import type { ChatMessage } from "@/lib/ai";
 
 export function FeedbackChat({
   questionText,
@@ -81,7 +78,7 @@ export function FeedbackChat({
 
       <div className="mt-3 flex gap-2">
         <input
-          className="flex-1 rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground transition-colors focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+          className={cn(fieldClassName, "flex-1")}
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => {

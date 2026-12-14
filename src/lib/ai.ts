@@ -2,9 +2,6 @@ import { ApiError, GoogleGenAI, Type } from "@google/genai";
 import { getPrompts } from "./prompts";
 import { parseAnswerScore, parseQuestions, type AnswerScore, type GeneratedQuestion } from "./schemas";
 
-// Types live in schemas.ts (next to the validators); re-exported so existing imports keep working.
-export type { AnswerScore, GeneratedQuestion };
-
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 
 // Free-tier-eligible Flash model. Google renames/retires Flash versions
@@ -16,7 +13,7 @@ const RETRYABLE_STATUSES = new Set([429, 500, 502, 503, 504]);
 
 // The free tier gets transient 503 "model overloaded" errors more often
 // than paid traffic (lower priority under load). Both callers below hit
-// the same model, so retry once here rather than duplicating backoff logic
+// the same model, so retry here (up to 3 times) rather than duplicating backoff logic
 // in each of them.
 async function generateWithRetry(
   params: Parameters<typeof ai.models.generateContent>[0],

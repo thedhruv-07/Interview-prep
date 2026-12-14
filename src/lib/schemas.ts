@@ -1,3 +1,5 @@
+import { flattenWeakAreaObject } from "./format-weak-area";
+
 /**
  * Validation for model output. LLM JSON is untrusted input: responseSchema
  * constrains it but doesn't guarantee it (the weak_areas drift described in
@@ -48,8 +50,7 @@ function normalizeWeakArea(value: unknown): string {
   if (typeof value === "string") {
     s = value;
   } else if (value && typeof value === "object") {
-    const obj = value as Record<string, unknown>;
-    s = [obj.part, obj.improvement].filter((v) => typeof v === "string").join(" — ");
+    s = flattenWeakAreaObject(value);
   } else {
     s = "";
   }
