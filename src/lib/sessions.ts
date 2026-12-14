@@ -1,12 +1,10 @@
 import type { QuestionCategory } from "./schemas";
 
-/** Row shapes as the API routes return them (nested Supabase selects). */
 export interface Attempt {
   id?: string;
   user_answer?: string;
   ai_feedback?: string | null;
   score: number | null;
-  /** Nullable column; rows scored before validation may also hold non-strings. */
   weak_areas: unknown[] | null;
   attempted_at: string;
 }
@@ -28,7 +26,6 @@ export interface Application {
   questions: Question[];
 }
 
-/** Re-submitting adds a new attempt row and nested rows come back unordered. */
 export function latestAttempt(attempts: Attempt[] = []): Attempt | undefined {
   return attempts.reduce<Attempt | undefined>(
     (latest, a) => (!latest || a.attempted_at > latest.attempted_at ? a : latest),
@@ -36,7 +33,6 @@ export function latestAttempt(attempts: Attempt[] = []): Attempt | undefined {
   );
 }
 
-/** Latest attempt per question: retries replace an answer rather than dilute it. */
 export function latestAttempts(apps: Application[]): Attempt[] {
   return apps.flatMap((app) =>
     app.questions.map((q) => latestAttempt(q.attempts)).filter((a): a is Attempt => !!a)

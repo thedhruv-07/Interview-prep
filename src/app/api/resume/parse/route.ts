@@ -1,16 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireUser, unauthorized } from "@/lib/api";
-// Static import on purpose: PDF.js loads its worker via a dynamic path the
-// file tracer can't see, so without this pdf.worker.mjs is left out of the
-// serverless bundle and every PDF upload 500s in production ("Setting up
-// fake worker failed") even though it works in dev. Must come before the
-// PDFParse import (per pdf-parse's serverless docs).
 import "pdf-parse/worker";
 import { PDFParse } from "pdf-parse";
 
-// Lets the setup page offer "upload a PDF" as an alternative to pasting
-// resume text. Extraction happens server-side so the client never has to
-// ship a PDF-parsing library to the browser.
 export async function POST(req: NextRequest) {
   if (!(await requireUser())) return unauthorized();
 

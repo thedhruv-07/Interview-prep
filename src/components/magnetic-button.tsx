@@ -29,20 +29,12 @@ export function MagneticButton({
       animate={{ x: offset.x, y: offset.y }}
       transition={{ type: "spring", stiffness: 150, damping: 12 }}
       className={cn(
-        // Base pill/color/shadow/hover:scale all come from the shared
-        // variant now — only the shine-sweep clipping and the ring are
-        // unique here. The ring is scoped to this component specifically
-        // (it's the only button placed over unpredictable photo content —
-        // this is the app's only usage of MagneticButton) rather than
-        // added to the shared "primary" variant, since every other primary
-        // button sits on a plain surface and doesn't need it.
         buttonVariants({ variant: "primary", size: "lg" }),
         "relative overflow-hidden ring-2 ring-white/40",
         className,
       )}
       {...props}
     >
-      {/* Shine sweep: a soft white band that slides across on hover. */}
       <motion.span
         aria-hidden
         className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 bg-linear-to-r from-transparent via-white/40 to-transparent"

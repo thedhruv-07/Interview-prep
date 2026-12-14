@@ -77,7 +77,7 @@ describe("session helpers", () => {
     };
     const latest = latestAttempts([app]);
     expect(latest).toHaveLength(2);
-    expect(averageScore(latest)).toBe(33); // (5 + 60) / 2 rounded
+    expect(averageScore(latest)).toBe(33);
     expect(averageScore([attempt(null, "x")])).toBeNull();
   });
 

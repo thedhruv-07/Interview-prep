@@ -1,12 +1,5 @@
 import { flattenWeakAreaObject } from "./format-weak-area";
 
-/**
- * Validation for model output. LLM JSON is untrusted input: responseSchema
- * constrains it but doesn't guarantee it (the weak_areas drift described in
- * ai.ts happened despite a prompt example). Validating here means a bad
- * response becomes a clear 502 from the route instead of a database
- * constraint error (attempts.score has CHECK 0..100) or a render crash.
- */
 
 export type QuestionCategory = "technical" | "behavioral" | "system_design";
 
@@ -24,7 +17,6 @@ export interface AnswerScore {
   weak_areas: string[];
 }
 
-/** Matches the maxLength in the scoring responseSchema (ai.ts). */
 export const MAX_WEAK_AREA_LENGTH = 40;
 const MAX_WEAK_AREAS = 6;
 
@@ -36,7 +28,6 @@ export class ModelOutputError extends Error {
 }
 
 function parseJson(text: string): unknown {
-  // Tolerate a stray markdown fence even though the prompts forbid one.
   const cleaned = text.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
   try {
     return JSON.parse(cleaned);
@@ -54,7 +45,6 @@ function normalizeWeakArea(value: unknown): string {
   } else {
     s = "";
   }
-  // Labels render as UI badges: strip markdown emphasis/headers and cap the length.
   return s.replace(/[*_`#]/g, "").replace(/\s+/g, " ").trim().slice(0, MAX_WEAK_AREA_LENGTH).trim();
 }
 

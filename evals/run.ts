@@ -1,17 +1,3 @@
-/**
- * Live eval harness: runs the app's real scoreAnswer / generateQuestions code
- * (same prompts, schema, retry and validation) against evals/dataset.json and
- * reports measurable quality numbers.
- *
- *   npm run eval                       # current PROMPT_VERSION (default v1)
- *   PROMPT_VERSION=v2 npm run eval     # measure a candidate prompt
- *   npm run eval:compare               # side-by-side table of the latest run per version
- *
- * Options:  --runs N (default 3, repeats per answer for the consistency metric)
- *           --only scoring|generation
- * Env:      GEMINI_API_KEY (loaded from .env.local by the npm script)
- *           EVAL_DELAY_MS  (pause between calls, default 6500: stays under the free tier's ~10 requests/minute)
- */
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { MODEL, generateQuestions, scoreAnswer } from "../src/lib/ai";
@@ -202,7 +188,7 @@ async function main() {
   if (process.argv.includes("--compare")) return printComparison();
 
   const version = process.env.PROMPT_VERSION || DEFAULT_PROMPT_VERSION;
-  getPrompts(version); // fail fast on an unknown version
+  getPrompts(version);
 
   if (!process.env.GEMINI_API_KEY) {
     console.error("GEMINI_API_KEY is not set. Put it in .env.local (the npm script loads it) and run `npm run eval`.");

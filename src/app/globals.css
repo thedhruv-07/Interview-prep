@@ -129,17 +129,6 @@
   }
 }
 
-/* Brand gradient: warm, faded brown — a soft caramel fading into a deeper
-   coffee tone, meant to sit calmly against the white/cream surfaces rather
-   than compete with them. Two variants, deliberately different lightness:
-   - .bg-gradient-brand uses the deeper end because it sits BEHIND text
-     (buttons, CTA bands) — needs to stay dark enough for white text on top.
-   - .text-gradient-brand uses lighter, softer stops because the gradient
-     IS the foreground content there (headings via bg-clip-text) — read
-     against the white page background, not against text sitting on it.
-   Elements using .bg-gradient-brand should pair with text-white (fixed),
-   not text-primary-foreground — that token is tuned for the solid --primary
-   color's light/dark lightness, not this gradient's. */
 .bg-gradient-brand {
   background-image: linear-gradient(to right, #8a6a4f, #6b4c3a, #5c4433);
 }

@@ -2,9 +2,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireUser, unauthorized } from "@/lib/api";
 import { discussFeedback, type ChatMessage } from "@/lib/ai";
 
-// Ephemeral, per-question follow-up chat about a scored answer — no DB
-// write. The whole conversation (question/answer/feedback + message history)
-// round-trips from the client each call.
 export async function POST(req: NextRequest) {
   if (!(await requireUser())) return unauthorized();
 

@@ -20,11 +20,6 @@ export default function PracticePage() {
   const [questions, setQuestions] = useState<Question[]>([]);
   const [activeIndex, setActiveIndex] = useState(0);
   const [answer, setAnswer] = useState("");
-  // Snapshot of whatever was actually submitted/scored — the textarea below
-  // stays editable after scoring, so FeedbackChat can't just read the live
-  // `answer` state (editing or clearing the box would silently change what
-  // the chat request sends, and an emptied box would fail its own
-  // validation on the server with a confusing 400).
   const [submittedAnswer, setSubmittedAnswer] = useState("");
   const [result, setResult] = useState<AnswerScore | null>(null);
   const [scoring, setScoring] = useState(false);
@@ -32,8 +27,6 @@ export default function PracticePage() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
-  // Loaded from the API (not handed over from setup) so a practice link
-  // works on refresh, in another tab, or on another device.
   useEffect(() => {
     fetchJson<{ application: Application }>(`/api/applications/${applicationId}`)
       .then((data) => setQuestions([...data.application.questions].sort((a, b) => a.order_rank - b.order_rank)))
@@ -89,9 +82,6 @@ export default function PracticePage() {
 
   const q = questions[activeIndex];
 
-  // Narrow single column while just answering; widens into a two-column
-  // layout once there's a score to discuss, so the chat sits beside the
-  // question instead of stacking below it.
   return (
     <div className={result ? "mx-auto max-w-5xl px-6 py-10" : "mx-auto max-w-2xl px-6 py-10"}>
       <div className={result ? "grid gap-6 lg:grid-cols-[1fr_380px]" : ""}>
@@ -178,9 +168,6 @@ export default function PracticePage() {
           </AnimatePresence>
         </div>
 
-        {/* Keyed on activeIndex so moving to the next question starts a fresh
-            chat rather than carrying the previous question's thread over.
-            Sticky so it stays in view while the left column scrolls. */}
         {result && (
           <div className="lg:sticky lg:top-20 lg:self-start">
             <FeedbackChat

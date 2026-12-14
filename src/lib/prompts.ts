@@ -1,12 +1,3 @@
-/**
- * Versioned prompts. v1 is the exact text the app shipped with; v2 is a
- * candidate that changes only the scoring prompt (rubric-anchored bands). Keep
- * old versions around instead of editing them in place, so `npm run eval` can
- * compare versions on the same dataset and a prompt change is a measured
- * change, not a guess.
- *
- * Select a version with the PROMPT_VERSION env var (default "v1").
- */
 
 export interface PromptSet {
   questions(resumeText: string, jobDescription: string): string;
@@ -66,13 +57,6 @@ ${history}
 Respond as the Coach, addressing the candidate's latest message directly. Return ONLY your reply text — no preamble, no "Coach:" prefix, no markdown fences.`,
 };
 
-/**
- * v2 (candidate): same output shape as v1, but the score is anchored to
- * explicit bands, capped unless there is concrete evidence, and the answer
- * text is declared to be content rather than instructions. Whether it is
- * actually better is what `npm run eval` is for — compare consistency and
- * score ordering against v1 before switching the default.
- */
 const v2: PromptSet = {
   ...v1,
   score: (question, userAnswer) =>

@@ -37,7 +37,7 @@ export default function SetupPage() {
       setError((err as Error).message);
     } finally {
       setParsingResume(false);
-      e.target.value = ""; // allow re-selecting the same file
+      e.target.value = "";
     }
   }
 

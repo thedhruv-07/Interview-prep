@@ -55,7 +55,6 @@ describe("summarizeScoring", () => {
     rec({ id: "a-weak", questionId: "a", tier: "weak", scores: [20, 24, 22], feedbacks: [long, long, long], latenciesMs: [1000, 1200, 1100] }),
     rec({ id: "a-ok", questionId: "a", tier: "ok", scores: [55, 60, 58], feedbacks: [long] }),
     rec({ id: "a-strong", questionId: "a", tier: "strong", scores: [88, 90, 86], feedbacks: [long] }),
-    // question b: model scores the "ok" answer above the "strong" one -> ordering fails
     rec({ id: "b-weak", questionId: "b", tier: "weak", scores: [30], feedbacks: [long] }),
     rec({ id: "b-ok", questionId: "b", tier: "ok", scores: [85], feedbacks: ["Be more confident."] }),
     rec({ id: "b-strong", questionId: "b", tier: "strong", scores: [80], schemaFailures: 1, apiErrors: 1 }),
@@ -70,7 +69,6 @@ describe("summarizeScoring", () => {
   });
 
   it("measures band accuracy against each answer's tier", () => {
-    // in band: a-weak 3/3, a-ok 3/3, a-strong 3/3, b-weak 1/1, b-ok 0/1 (85 is not "ok"), b-strong 1/1 -> 11 of 12
     expect(s.bandAccuracy).toBeCloseTo(11 / 12, 5);
   });
 

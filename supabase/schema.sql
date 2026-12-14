@@ -1,6 +1,3 @@
--- Run this in the Supabase SQL editor to set up the schema.
--- Row Level Security policies at the bottom scope every table to the owning user.
-
 create extension if not exists "pgcrypto";
 
 create table users (
@@ -24,8 +21,8 @@ create table questions (
     id uuid primary key default gen_random_uuid(),
     application_id uuid references applications(id) on delete cascade,
     question_text text not null,
-    category varchar(50),          -- 'technical' | 'behavioral' | 'system_design'
-    relevance_reason text,          -- why the AI picked this question
+    category varchar(50),
+    relevance_reason text,
     order_rank int
 );
 
@@ -42,10 +39,6 @@ create table attempts (
 create index idx_applications_user on applications(user_id);
 create index idx_questions_application on questions(application_id);
 create index idx_attempts_question on attempts(question_id);
-
--- Row Level Security: every row is scoped to the user who created it.
--- Assumes the app sets the Postgres session's request.jwt.claims via the
--- Supabase client using the Clerk-issued JWT (see src/lib/supabase.ts).
 
 alter table users enable row level security;
 alter table applications enable row level security;

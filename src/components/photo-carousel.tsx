@@ -9,9 +9,6 @@ interface Photo {
   credit: string;
 }
 
-// Free-to-use (Unsplash license: free for commercial use, no attribution
-// required) — credits are kept here anyway as a courtesy, not a legal
-// requirement.
 const PHOTOS: Photo[] = [
   {
     src: "https://images.unsplash.com/photo-1573497620053-ea5300f94f21?fm=jpg&q=80&w=1200&auto=format&fit=crop&ixlib=rb-4.1.0",
@@ -43,11 +40,6 @@ export function PhotoCarousel({ fill = false }: { fill?: boolean }) {
     return () => clearInterval(id);
   }, []);
 
-  // Two layouts: a standalone card (default) or a full-bleed section
-  // background (fill) with a dark scrim so text sitting on top of it stays
-  // readable regardless of which of the 4 photos is showing or which theme
-  // is active — a plain gradient-clipped heading would camouflage into a
-  // busy photo, so callers using fill mode should switch to solid white text.
   return (
     <div className={fill ? "absolute inset-0" : "relative mx-auto mt-16 max-w-3xl"}>
       <div
@@ -69,9 +61,6 @@ export function PhotoCarousel({ fill = false }: { fill?: boolean }) {
             className="absolute inset-0 h-full w-full object-cover brightness-110"
           />
         </AnimatePresence>
-        {/* Lighter, and lower than before (was bg-black/45 — pushed some
-            photos into near-solid gray) — text contrast still comes mainly
-            from the drop-shadow on the heading/badge, not the scrim alone. */}
         {fill && <div className="absolute inset-0 bg-black/25" />}
       </div>
       <div
@@ -86,10 +75,6 @@ export function PhotoCarousel({ fill = false }: { fill?: boolean }) {
             key={photo.src}
             onClick={() => setIndex(i)}
             aria-label={`Show photo ${i + 1}`}
-            // 12px visual dot + before:-inset-4 (16px each side) = a real
-            // 44px hit target. ring-1 ring-black/30 gives every dot a dark
-            // outline so it stays visible against light AND dark parts of
-            // whichever photo is showing, not just on a uniformly dark one.
             className={
               "relative h-3 rounded-full ring-1 ring-black/30 transition-all before:absolute before:-inset-4 before:content-[''] " +
               (i === index ? "w-8 bg-white" : "w-3 bg-white/70")

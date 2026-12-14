@@ -39,16 +39,8 @@ export default function Home() {
   return (
     <div>
       <section className="relative overflow-hidden">
-        {/* Photo carousel as the full section background, with its own dark
-            scrim (see PhotoCarousel's fill mode) so text stays legible over
-            any of the 4 photos. Gradient-clipped text would camouflage into
-            a busy photo, so this section switches to solid white text
-            instead of .text-gradient-brand while the photo is behind it. */}
         <PhotoCarousel fill />
         <div className="relative mx-auto max-w-3xl px-6 py-28 text-center">
-          {/* ScrollReveal's whileInView fires immediately for anything
-              already in the viewport on load — the hero qualifies, so this
-              doubles as an entrance animation without a separate component. */}
           <ScrollReveal>
             <span className="inline-flex items-center rounded-full border border-white/20 bg-black/30 px-3 py-1 text-xs font-medium text-white backdrop-blur-sm">
               Gap-anchored questions · Real scoring

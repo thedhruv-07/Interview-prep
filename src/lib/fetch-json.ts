@@ -1,9 +1,3 @@
-// Every client fetch here used to assume the server always answers with
-// JSON. It doesn't: a crashed or timed-out function, or an unreachable
-// database, can come back with an empty or non-JSON body, and res.json()
-// then throws "Unexpected end of JSON input" — which hides the real failure.
-// This reads the body as text first and always throws a message a user (or
-// whoever reads the console) can act on.
 export async function fetchJson<T>(input: RequestInfo, init?: RequestInit): Promise<T> {
   let res: Response;
   try {
@@ -17,7 +11,6 @@ export async function fetchJson<T>(input: RequestInfo, init?: RequestInit): Prom
   try {
     data = text ? JSON.parse(text) : null;
   } catch {
-    // non-JSON body (e.g. a platform error page) — handled below
   }
 
   if (!res.ok) {

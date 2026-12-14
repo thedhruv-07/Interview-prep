@@ -84,7 +84,7 @@ describe("retry behaviour", () => {
     generateContent.mockRejectedValueOnce(apiError(503)).mockResolvedValueOnce(okScore());
 
     const promise = scoreAnswer("q", "a");
-    await vi.advanceTimersByTimeAsync(1000); // first backoff is 1s
+    await vi.advanceTimersByTimeAsync(1000);
     await expect(promise).resolves.toMatchObject({ score: 70 });
     expect(generateContent).toHaveBeenCalledTimes(2);
   });

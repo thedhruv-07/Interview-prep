@@ -19,7 +19,6 @@ import { POST as applicationsPost } from "@/app/api/applications/route";
 const post = (url: string, body: unknown) =>
   new NextRequest(`http://localhost${url}`, { method: "POST", body: JSON.stringify(body) });
 
-/** Mimics the supabase-js chain used by the score route: from().insert().select().single(). */
 function supabaseReturning(result: { data: unknown; error: { message: string } | null }) {
   const single = vi.fn(async () => result);
   const select = vi.fn(() => ({ single }));
@@ -72,7 +71,7 @@ describe("POST /api/attempts/score", () => {
 
     expect(res.status).toBe(200);
     expect(json).toMatchObject({ attempt: { id: "a1" }, score: 64, feedback: "Add numbers.", weak_areas: ["Missing metrics"] });
-    expect(getToken).toHaveBeenCalledWith({ template: "supabase" }); // RLS depends on the per-user JWT
+    expect(getToken).toHaveBeenCalledWith({ template: "supabase" });
     expect(createServerSupabaseClient).toHaveBeenCalledWith("jwt-token");
     expect(from).toHaveBeenCalledWith("attempts");
     expect(insert).toHaveBeenCalledWith({
@@ -133,6 +132,6 @@ describe("POST /api/applications", () => {
     generateQuestions.mockRejectedValue(new Error("overloaded"));
     const res = await applicationsPost(post("/api/applications", { resumeText: "r", jobDescription: "j" }));
     expect(res.status).toBe(502);
-    expect(createServerSupabaseClient).not.toHaveBeenCalled(); // no orphan application row
+    expect(createServerSupabaseClient).not.toHaveBeenCalled();
   });
 });

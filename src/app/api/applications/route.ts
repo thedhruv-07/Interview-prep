@@ -18,9 +18,6 @@ export async function GET() {
     return NextResponse.json({ applications: [] });
   }
 
-  // Pull applications with their questions + attempts nested, so the
-  // dashboard can compute per-application average score and weak-area
-  // trends without N+1 round trips.
   const result = await supabase
     .from("applications")
     .select(
@@ -48,8 +45,6 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  // Generate before any DB write, so a model failure can't leave an
-  // application row with no questions behind.
   let generated;
   try {
     generated = await generateQuestions(resumeText, jobDescription);
@@ -62,7 +57,6 @@ export async function POST(req: NextRequest) {
 
   const supabase = await user.supabase();
 
-  // Ensure a users row exists for this Clerk user (first-time login upsert)
   const userResult = await supabase
     .from("users")
     .upsert({ clerk_id: user.userId }, { onConflict: "clerk_id" })
