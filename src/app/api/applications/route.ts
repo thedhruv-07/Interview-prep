@@ -56,6 +56,18 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  // Generate before any DB write, so a model failure can't leave an
+  // application row with no questions behind.
+  let generated;
+  try {
+    generated = await generateQuestions(resumeText, jobDescription);
+  } catch (e) {
+    return NextResponse.json(
+      { error: `Question generation failed: ${(e as Error).message}` },
+      { status: 502 }
+    );
+  }
+
   const token = await getToken({ template: "supabase" });
   const supabase = createServerSupabaseClient(token);
 
@@ -84,16 +96,6 @@ export async function POST(req: NextRequest) {
 
   if (appErr || !application) {
     return NextResponse.json({ error: appErr?.message ?? "Application insert failed" }, { status: 500 });
-  }
-
-  let generated;
-  try {
-    generated = await generateQuestions(resumeText, jobDescription);
-  } catch (e) {
-    return NextResponse.json(
-      { error: `Question generation failed: ${(e as Error).message}` },
-      { status: 502 }
-    );
   }
 
   const rows = generated.map((q, i) => ({

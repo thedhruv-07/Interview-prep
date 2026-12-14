@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
+import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
 import { AnimatedCounter } from "@/components/animated-counter";
 import { FeedbackChat } from "@/components/feedback-chat";
@@ -37,6 +38,7 @@ export default function PracticePage() {
   const [submittedAnswer, setSubmittedAnswer] = useState("");
   const [result, setResult] = useState<ScoreResult | null>(null);
   const [scoring, setScoring] = useState(false);
+  const [scoreError, setScoreError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   // NOTE: fetching the question list client-side via a GET route is the
@@ -56,6 +58,7 @@ export default function PracticePage() {
     if (!answer.trim()) return;
     setScoring(true);
     setResult(null);
+    setScoreError(null);
     setSubmittedAnswer(answer);
 
     const question = questions[activeIndex];
@@ -71,28 +74,18 @@ export default function PracticePage() {
       });
       setResult({ score: data.score, feedback: data.feedback, weak_areas: data.weak_areas });
     } catch (err) {
-      setResult({
-        score: 0,
-        feedback: `Scoring failed: ${(err as Error).message}`,
-        weak_areas: [],
-      });
+      setScoreError(`Scoring failed: ${(err as Error).message}`);
     } finally {
       setScoring(false);
     }
   }
 
-  function nextQuestion() {
-    setActiveIndex((i) => Math.min(i + 1, questions.length - 1));
+  function goToQuestion(delta: number) {
+    setActiveIndex((i) => Math.min(Math.max(i + delta, 0), questions.length - 1));
     setAnswer("");
     setSubmittedAnswer("");
     setResult(null);
-  }
-
-  function prevQuestion() {
-    setActiveIndex((i) => Math.max(i - 1, 0));
-    setAnswer("");
-    setSubmittedAnswer("");
-    setResult(null);
+    setScoreError(null);
   }
 
   if (loading) return <div className="p-10 text-center text-muted-foreground">Loading...</div>;
@@ -101,7 +94,7 @@ export default function PracticePage() {
     return (
       <div className="p-10 text-center text-muted-foreground">
         No questions found for this session. Start a new one from{" "}
-        <a href="/setup" className="text-foreground underline">Setup</a>.
+        <Link href="/setup" className="text-foreground underline">Setup</Link>.
       </div>
     );
   }
@@ -145,7 +138,7 @@ export default function PracticePage() {
 
           <div className="mt-3 flex gap-3">
             {activeIndex > 0 && (
-              <Button variant="outline" onClick={prevQuestion}>
+              <Button variant="outline" onClick={() => goToQuestion(-1)}>
                 Previous question
               </Button>
             )}
@@ -159,7 +152,7 @@ export default function PracticePage() {
             {activeIndex < questions.length - 1 && (
               <Button
                 variant="outline"
-                onClick={nextQuestion}
+                onClick={() => goToQuestion(1)}
                 disabled={!result}
                 title={result ? undefined : "Submit an answer to unlock the next question"}
               >
@@ -167,6 +160,8 @@ export default function PracticePage() {
               </Button>
             )}
           </div>
+
+          {scoreError && <p className="mt-3 text-sm text-destructive">{scoreError}</p>}
 
           <AnimatePresence>
             {result && (

@@ -70,7 +70,11 @@ export default function SessionDetailPage() {
 
       <div className="mt-8 space-y-6">
         {questions.map((q, i) => {
-          const attempt = q.attempts[0];
+          // Re-submitting adds a new row and nested rows come back unordered: show the latest.
+          const attempt = q.attempts.reduce<Attempt | undefined>(
+            (latest, a) => (!latest || a.attempted_at > latest.attempted_at ? a : latest),
+            undefined
+          );
           return (
             <ScrollReveal key={q.id} delay={i * 0.03}>
               <div className="rounded-2xl border border-border bg-card p-5">
